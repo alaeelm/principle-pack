@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block title %}{{ item.kind|capitalize }} {{ item.printed_id or item.concept }}{% endblock %}
+{% block nav_prepare %}{% if mode == 'draft' %}on{% endif %}{% endblock %}
+{% block nav_library %}{% if mode == 'pack' %}on{% endif %}{% endblock %}
+{% block body %}
+<p class="small"><a href="{{ base }}">{{ title }}</a>{% for n in chain %} › <a href="{{ base }}/nodes/{{ n.key }}">{{ n.label }}</a>{% endfor %}</p>
+{% if message %}<div class="alert bad">{{ message }}</div>{% endif %}
+{% if problems %}<div class="alert bad"><b>The revision was not saved:</b><ul>{% for pr in problems %}<li>{{ pr }}</li>{% endfor %}</ul></div>{% endif %}
+
+{% if item.kind == 'definition' %}
+<div class="item-head"><span class="item-id">{{ item.printed_id or '—' }}</span><span class="badge definition">Definition</span><h1>{{ item.concept }}</h1></div>
+<p class="sub">{% if item.printed_id %}Printed identifier {{ item.printed_id }}{% else %}No printed identifier{% endif %} · key <span class="mono">{{ item.key }}</span> · page {{ item.page }} · Reference: {{ item.reference or 'blank (this issue)' }}</p>
+<div class="grid2">
+  <div class="panel"><div class="wording"><div class="headline">{{ item.headline }}</div><ul>{% for b in item.bullets %}<li>{{ b }}</li>{% endfor %}</ul></div></div>
+  <div class="panel"><b>Source slide</b><div class="thumbs"><a href="{{ base }}/pages/{{ item.page }}.png"><img src="{{ base }}/pages/{{ item.page }}.png" alt="Slide {{ item.page }}"></a></div></div>
+</div>
+{% else %}
+{% set st = review.status %}
+<div class="item-head">
+  <span class="item-id">{{ item.printed_id }}</span>
+  <span class="badge principle">Principle</span>
+  {% if item.body_kind == 'figure' %}<span class="badge figure">body is a figure</span>{% endif %}
+  {% for f in item.flags %}<span class="badge flag" title="{{ f.message }}">{{ f.code|replace('-', ' ') }}</span>{% endfor %}
+  <span class="badge s-{{ st }}">{{ REVIEW_LABELS[st] }}</span>
+</div>
+<p class="sub">Principle {{ item.printed_id }} · key <span class="mono">{{ item.key }}</span> · page{% if item.pages|length > 1 %}s{% endif %} {{ item.pages|join('–') }} · {{ chain[-1].label if chain else '' }} · Reference column: {{ item.reference or 'blank' }}</p>
+{% for f in item.flags %}<div class="alert warn small">{{ f.message }}</div>{% endfor %}
+
+<div class="grid2">
+<div>
+  <div class="panel">
+    <h2 style="margin-top:0">Wording, as printed</h2>
+    <div class="wording">
+      <div class="headline">{{ item.headline }}</div>
+      {% if figure %}<img class="figure-img" src="{{ base }}/figures/{{ figure.key }}.png" alt="Figure of principle {{ item.printed_id }}">{% endif %}
+      {% if item.caption %}<p>{{ item.caption }}</p>{% endif %}
+      {% if item.bullets %}<ul>{% for b in item.bullets %}<li>{{ b }}</li>{% endfor %}</ul>{% endif %}
+    </div>
+  </div>
+
+  {% if mode == 'draft' and review.status == 'returned' %}
+  <form class="panel editor" method="post" action="{{ base }}/items/{{ item.key }}/revise">
+    <h2 style="margin-top:0">Revise the enriched reading</h2>
+    {% set last = review.history[-1] %}
+    <div class="alert warn small"><b>Returned by {{ last.actor }}:</b> {{ last.note }}</div>
+    <label for="text">Added sentences, one per line, each ending with its source tag</label>
+    <textarea id="text" name="text" rows="12">{{ edit_text }}</textarea>
+    <p class="small">A quotation must be found verbatim in its source. A sentence without quotation must use the source's own words. Unresolved citations stay listed whatever you write.</p>
+    <label for="ed">Editor</label><input id="ed" type="text" name="editor" value="{{ reviewer }}" required>
+    <p><button class="btn" type="submit">Save revision</button></p>
+    <details><summary class="small">Available sources ({{ sources|length }})</summary>
+      <ul class="small">{% for s in sources %}<li><span class="mono">[{{ s.key }}]</span> {{ s.label }}{% if s.page %} · p.{{ s.page }}{% endif %}</li>{% endfor %}</ul>
+    </details>
+  </form>
+  {% endif %}
+
+  <div class="panel">
+    <h2 style="margin-top:0">Enriched reading{% if reading.edited %} <span class="badge s-revised">version {{ reading.version }}, revised by {{ reading.edited_by }}</span>{% endif %}</h2>
+    <p class="small">Marked words are the targets the wording names. Every added sentence below is quoted from the deck and carries its source. Nothing else is added.</p>
+    <p class="reading-text">{{ highlight_wording(reading) }}</p>
+    {% set figs = reading.added|selectattr('kind', 'equalto', 'figure')|list %}
+    {% set mats = reading.added|selectattr('kind', 'equalto', 'material')|list %}
+    {% if figs %}
+    <h3>Interpretation of the figure</h3>
+    <ol class="added">{% for s in figs %}<li class="fig" id="{{ s.id }}">{{ s.text }}
+      <div class="source">Source: <a class="src" href="{{ base }}/figures/{{ s.source_key }}.png">{{ s.source_label }} · p.{{ s.page }}</a></div></li>{% endfor %}</ol>
+    {% endif %}
+    <h3>Brought in from the deck ({{ mats|length }})</h3>
+    {% if mats %}
+    <ol class="added">{% for s in mats %}<li id="{{ s.id }}"><span class="quote">“{{ s.text }}”</span>
+      <div class="source">Source: <a class="src" href="{{ base }}/{{ 'nodes' if s.source_key.startswith('s-') else 'items' }}/{{ s.source_key }}">{{ s.source_label }} · p.{{ s.page }}</a>
+      {% if s.via %}<span class="small">named in the wording as “{{ s.via }}”</span>{% endif %}</div>
+      {% if s.rationale %}<div class="small">{{ s.rationale }}</div>{% endif %}</li>{% endfor %}</ol>
+    {% else %}<p class="small">No material is brought in.</p>{% endif %}
+    {% set unres = reading.citations|rejectattr('status', 'equalto', 'resolved')|list %}
+    {% if unres %}
+    <h3>Unresolved citations ({{ unres|length }})</h3>
+    {% for c in unres %}
+    <div class="unres"><h4>Unresolved: “{{ c.text }}” <span class="small">· {{ 'named in the wording' if c.origin == 'wording' else 'Reference column' }}</span></h4>
+      <div>{{ c.note }}</div>
+      {% if c.context %}<div class="small" style="margin-top:6px">What the deck says about it (context only, not a resolution):</div>
+      <ul class="ctx">{% for l in c.context %}<li>{{ l.text }} <span class="small">(p.{{ l.page }})</span></li>{% endfor %}</ul>{% endif %}
+    </div>
+    {% endfor %}
+    {% endif %}
+  </div>
+
+  <div class="panel">
+    <h2 style="margin-top:0">Citations</h2>
+    <table><tr><th>Cited</th><th>From</th><th>Kind</th><th>Status</th><th>Note</th></tr>
+    {% for c in reading.citations %}
+      <tr><td><b>{{ c.text or '(blank cell)' }}</b></td><td class="small">{{ 'wording' if c.origin == 'wording' else 'Reference column' }}</td>
+      <td class="small">{{ KIND_LABELS.get(c.kind, c.kind) }}</td>
+      <td><span class="badge {{ 'resolved' if c.status == 'resolved' else 'unresolved' }}">{{ c.status }}</span>{% for fl in c.flags %} <span class="badge irregular">{{ fl }}</span>{% endfor %}</td>
+      <td class="small">{{ c.note }}{% if c.target_keys and c.status == 'resolved' %} <a href="{{ base }}/{{ 'nodes' if c.target_keys[0].startswith('s-') else 'items' }}/{{ c.target_keys[0] }}">open</a>{% endif %}</td></tr>
+    {% endfor %}
+    </table>
+  </div>
+  <div class="navrow">
+    <span>{% if prev_key %}<a href="{{ base }}/items/{{ prev_key }}">← previous principle</a>{% endif %}</span>
+    <span>{% if next_key %}<a href="{{ base }}/items/{{ next_key }}">next principle →</a>{% endif %}</span>
+  </div>
+</div>
+
+<aside>
+  <div class="panel">
+    <h2 style="margin-top:0">Review</h2>
+    <p><span class="badge s-{{ st }}">{{ REVIEW_LABELS[st] }}</span></p>
+    {% if mode == 'draft' %}
+      {% if st != 'returned' %}
+      <form method="post" action="{{ base }}/items/{{ item.key }}/accept">
+        <label for="rv">Reviewer</label><input id="rv" type="text" name="reviewer" value="{{ reviewer }}" required>
+        <label for="note">Note <span class="small">(required to return the principle)</span></label>
+        <textarea id="note" name="note" placeholder="Why it is accepted, or what is wrong with the enriched reading"></textarea>
+        <div class="review-actions">
+          {% if st in ('pending', 'revised') %}<button class="btn" type="submit">Accept principle {{ item.printed_id }}</button>{% endif %}
+          <button class="btn warn" type="submit" formaction="{{ base }}/items/{{ item.key }}/return">Return for revision</button>
+        </div>
+      </form>
+      {% else %}
+      {% set last = review.history[-1] %}
+      <div class="alert warn small"><b>Returned by {{ last.actor }}:</b> {{ last.note }}</div>
+      <p class="small">Revise the enriched reading in the editor beside the reading, then save the revision. It then comes back for review.</p>
+      {% endif %}
+    {% else %}
+      <p class="small">This pack is saved and frozen; its review is closed.</p>
+    {% endif %}
+    <h3>History</h3>
+    {% if review.history %}
+    <ol class="history">{% for h in review.history %}<li><b>{{ h.action }}</b> by {{ h.actor }} · {{ h.at|dt }} · reading v{{ h.reading_version }}{% if h.note %}<br><span class="small">{{ h.note }}</span>{% endif %}</li>{% endfor %}</ol>
+    {% else %}<p class="small">No review action yet.</p>{% endif %}
+  </div>
+  <div class="panel"><b>Source slide{% if item.pages|length > 1 %}s{% endif %}</b>
+    <div class="thumbs">{% for pg in item.pages %}<a href="{{ base }}/pages/{{ pg }}.png"><img src="{{ base }}/pages/{{ pg }}.png" alt="Slide {{ pg }}"></a>{% endfor %}</div>
+  </div>
+</aside>
+</div>
+{% endif %}
+{% endblock %}

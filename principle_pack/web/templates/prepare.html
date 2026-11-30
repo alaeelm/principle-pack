@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Prepare{% endblock %}
+{% block nav_prepare %}on{% endblock %}
+{% block body %}
+<h1>Prepare a pack from a deck</h1>
+<p class="sub">Upload the standard as a selectable-text PDF slide deck. Principle Pack reads its structure, definitions, principles and figures, and builds an enriched reading for each principle.</p>
+{% if message %}<div class="alert bad">{{ message }}</div>{% endif %}
+<div class="cols">
+  <form class="panel" method="post" action="/prepare" enctype="multipart/form-data">
+    <h2 style="margin-top:0">Upload a deck</h2>
+    <label for="file">Slide deck (PDF, up to 25 MB)</label>
+    <input id="file" type="file" name="file" accept="application/pdf,.pdf" required>
+    <label for="name">Pack name (optional)</label>
+    <input id="name" type="text" name="name" placeholder="Defaults to the deck's code and title">
+    <label>How to extract the rules</label>
+    <div><label style="font-weight:400"><input type="radio" name="extraction" value="auto" checked> Automatic: {% if credential %}layout reader, checked by Claude ({{ model }}); Claude takes over when the layout is not recognised{% else %}layout reader (no Anthropic credential configured){% endif %}</label></div>
+    <div><label style="font-weight:400"><input type="radio" name="extraction" value="layout"> Layout reader only (fast, no network)</label></div>
+    <div><label style="font-weight:400"><input type="radio" name="extraction" value="claude" {% if not credential %}disabled{% endif %}> Claude only{% if not credential %} (set ANTHROPIC_API_KEY to enable){% endif %}</label></div>
+    <p class="small">Every text Claude extracts is checked word for word against the PDF; text that is not found is flagged for the reviewer. With Claude, reading takes about a minute.</p>
+    <p><button class="btn" type="submit">Read the deck</button></p>
+  </form>
+  {% if sample %}
+  <form class="panel" method="post" action="/prepare/sample">
+    <h2 style="margin-top:0">Use the supplied deck</h2>
+    <p>Load <span class="mono">samples/condition-grading.pdf</span>, the condition-grading practice rules issued on 12 March 2024.</p>
+    <label for="ext2">How to extract the rules</label>
+    <select id="ext2" name="extraction">
+      <option value="auto" selected>Automatic{% if credential %} (layout reader checked by Claude){% endif %}</option>
+      <option value="layout">Layout reader only</option>
+      {% if credential %}<option value="claude">Claude only</option>{% endif %}
+    </select>
+    <p><button class="btn ghost" type="submit">Read the supplied deck</button></p>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

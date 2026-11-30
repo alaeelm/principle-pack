@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block nav_prepare %}{% if mode == 'draft' %}on{% endif %}{% endblock %}
+{% block nav_library %}{% if mode == 'pack' %}on{% endif %}{% endblock %}
+{% macro node_tree(nodes) %}
+<ol class="tree">
+{% for n in nodes %}
+  <li>
+    <div class="node-line">
+      <span class="node-num">{% if n.kind == 'front-matter' %}Front{% elif n.number %}{{ n.number }}{% else %}·{% endif %}</span>
+      <a href="{{ base }}/nodes/{{ n.key }}"><b>{{ n.title }}</b></a>
+      <span class="node-kind">{{ 'front matter' if n.kind == 'front-matter' else n.kind }}</span>
+      <span class="small">p.{{ n.pages[0] }}{% if n.pages|length > 1 %}–{{ n.pages[-1] }}{% endif %}</span>
+    </div>
+    {% if n.item_keys or n.figure_keys %}
+    <div class="chips">
+      {% for k in n.item_keys %}{% set it = deck.item(k) %}
+        <a class="chip {{ 'p' if it.kind == 'principle' else 'd' }}" href="{{ base }}/items/{{ k }}" title="{{ it.kind|capitalize }}{% if it.printed_id %} {{ it.printed_id }}{% endif %}">{{ 'P' if it.kind == 'principle' else 'D' }} {{ it.printed_id or it.concept }}</a>
+      {% endfor %}
+      {% for f in n.figure_keys %}<span class="chip fig">figure</span>{% endfor %}
+    </div>
+    {% endif %}
+    {% if n.children %}{{ node_tree(n.children) }}{% endif %}
+  </li>
+{% endfor %}
+</ol>
+{% endmacro %}
+{% block body %}
+{% set acc_total = namespace(acc=0) %}
+{% for p in deck.principles %}{% if reviews[p.key].status == 'accepted' %}{% set acc_total.acc = acc_total.acc + 1 %}{% endif %}{% endfor %}
+{% set total = deck.principles|length %}
+<p class="small">{% if mode == 'draft' %}Draft in review{% else %}Saved pack · library{% endif %}</p>
+<h1>{{ title }}</h1>
+<p class="sub">From <span class="mono">{{ source.filename }}</span> · {{ deck.page_count }} pages · {{ deck.metadata.code }} · issued {{ deck.metadata.issue_date|title }} · {{ total }} principles · {{ deck.definitions|length }} definitions · SHA-256 <span class="mono">{{ source.sha256|short }}</span></p>
+{% if message %}<div class="alert bad">{{ message }}</div>{% endif %}
+
+{% if mode == 'draft' %}
+<div class="panel">
+  <b>Review progress: {{ acc_total.acc }} / {{ total }} principles accepted</b>
+  <div class="progress"><div style="width: {{ (100 * acc_total.acc / total) if total else 0 }}%"></div></div>
+  {% if draft.data.saved_pack_ids %}
+    <div class="alert ok">This draft was saved to the library as {% for pid in draft.data.saved_pack_ids %}<a href="/library/{{ pid }}">{{ pid }}</a>{% if not loop.last %}, {% endif %}{% endfor %}. Changes made here do not alter a saved pack.</div>
+  {% elif draft.is_validated %}
+    <div class="alert ok">Every principle is accepted. The pack is validated and can be saved to the library.</div>
+  {% else %}
+    {% set nk = draft.next_key() %}
+    <p class="small">A pack is validated only when every principle has been accepted.{% if nk %} <a class="btn ghost" href="{{ base }}/items/{{ nk }}">Review next principle</a>{% endif %}</p>
+  {% endif %}
+</div>
+{% else %}
+<div class="panel">
+  <b>Validated {{ pack.validated_at|dt }}</b> · reviewed by {{ pack.reviewers|join(', ') }} · pack ID <span class="mono">{{ pack.id }}</span> · content SHA-256 <span class="mono">{{ pack.content_sha256|short }}</span>
+  <p class="small">This pack is frozen: it is never edited after saving. <a href="{{ base }}/source">Download the source standard</a> · <a href="{{ base }}/pack.json">Download the pack as JSON</a></p>
+  <a class="btn" href="/evaluate?pack={{ pack.id }}">Evaluate documents against this pack</a>
+</div>
+{% endif %}
+
+{% set ex = deck.extraction %}
+<div class="panel">
+  <b>How the rules were extracted:</b>
+  {% if ex.method == 'layout+claude' %}layout reader, checked independently by Claude ({{ ex.model }}){% elif ex.method == 'claude' %}Claude ({{ ex.model }}), every text checked against the PDF{% else %}layout reader{% endif %}
+  {% for n in ex.notes %}<div class="small">{{ n }}</div>{% endfor %}
+  {% if ex.differences %}<div class="alert warn"><b>The two readers disagree on {{ ex.differences|length }} point{{ 's' if ex.differences|length > 1 }}. Check these before accepting:</b><ul>{% for d in ex.differences %}<li>{{ d }}</li>{% endfor %}</ul></div>{% endif %}
+  {% if ex.unverified %}<div class="alert warn"><b>Text Claude returned that is not found word for word in the PDF:</b><ul>{% for d in ex.unverified %}<li>{{ d }}</li>{% endfor %}</ul></div>{% endif %}
+</div>
+
+{% if deck.warnings %}<div class="alert warn"><b>Reading warnings</b><ul>{% for w in deck.warnings %}<li>{{ w }}</li>{% endfor %}</ul></div>{% endif %}
+
+<div class="panel">
+  <h2 style="margin-top:0">Structure of the deck, in deck order</h2>
+  <p class="small">Front matter, sections, subsections and appendices as they appear in the slides. Chips list the principles (P) and definitions (D) printed in each part.</p>
+  {{ node_tree(deck.structure) }}
+</div>
+
+<div class="panel">
+  <h2 style="margin-top:0">Principles ({{ total }}), under their printed identifiers</h2>
+  <table>
+    <tr><th>Printed ID</th><th>Item</th><th>Wording (first sentence)</th><th>Body</th><th>Page</th><th>Review</th></tr>
+    {% for p in deck.principles %}
+    {% set st = reviews[p.key].status %}
+    <tr>
+      <td class="pid"><a href="{{ base }}/items/{{ p.key }}">{{ p.printed_id }}</a></td>
+      <td><span class="badge principle">Principle</span>{% for f in p.flags if f.code == 'duplicate-id' %} <span class="badge flag" title="{{ f.message }}">duplicate ID</span>{% endfor %}</td>
+      <td>{{ p.headline }}</td>
+      <td>{% if p.body_kind == 'figure' %}<span class="badge figure">figure</span>{% else %}text{% endif %}</td>
+      <td>{{ p.pages|join('–') }}</td>
+      <td><span class="badge s-{{ st }}">{{ REVIEW_LABELS[st] }}</span></td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+
+<div class="panel">
+  <h2 style="margin-top:0">Definitions ({{ deck.definitions|length }})</h2>
+  <table>
+    <tr><th>Printed ID</th><th>Concept</th><th>Definition</th><th>Reference</th><th>Page</th></tr>
+    {% for d in deck.definitions %}
+    <tr>
+      <td class="pid"><a href="{{ base }}/items/{{ d.key }}">{{ d.printed_id or '—' }}</a></td>
+      <td><span class="badge definition">Definition</span> <b>{{ d.concept }}</b>{% if not d.printed_id %}<div class="small">no printed identifier</div>{% endif %}</td>
+      <td>{{ d.headline }}</td>
+      <td class="small">{{ d.reference or 'blank (this issue)' }}</td>
+      <td>{{ d.page }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+
+{% if mode == 'draft' %}
+<form class="panel" id="save" method="post" action="{{ base }}/save">
+  <h2 style="margin-top:0">Save to the library</h2>
+  <p class="small">Saving stores the source standard, the structure, every definition and every principle with its printed identifier, wording and accepted enriched reading. Unresolved citations stay unresolved.</p>
+  <label for="name">Pack name</label>
+  <input id="name" type="text" name="name" value="{{ draft.name }}">
+  <p><button class="btn" type="submit" {% if not draft.is_validated %}disabled title="Accept every principle first"{% endif %}>Save validated pack</button></p>
+</form>
+{% else %}
+<div class="panel">
+  <h2 style="margin-top:0">Reports produced from this pack</h2>
+  {% if reports %}
+  <table><tr><th>Document</th><th>Engine</th><th>Generated</th><th>Results</th></tr>
+  {% for r in reports %}<tr><td><a href="/reports/{{ r.id }}">{{ r.document.filename }}</a></td><td>{{ r.engine.label }}</td><td>{{ r.created_at|dt }}</td>
+  <td class="small">{% for s, n in r.summary.items() %}{{ STATUS_LABELS[s] }}: {{ n }}{% if not loop.last %} · {% endif %}{% endfor %}</td></tr>{% endfor %}
+  </table>
+  {% else %}<p class="small">No document has been evaluated against this pack yet.</p>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

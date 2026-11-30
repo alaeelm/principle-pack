@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Evaluate{% endblock %}
+{% block nav_evaluate %}on{% endblock %}
+{% block body %}
+<h1>Evaluate documents against a saved pack</h1>
+<p class="sub">The principles applied are those of the pack chosen from the library. Each document produces its own report.</p>
+{% if message %}<div class="alert bad">{{ message }}</div>{% endif %}
+<div class="alert info small">{% if credential %}An Anthropic credential is configured: the automatic engine is Claude ({{ model }}). The offline rules engine stays available.{% else %}No Anthropic credential is configured: evaluations use the offline rules engine (heuristic, no network). Set ANTHROPIC_API_KEY before starting the app to evaluate with Claude.{% endif %}</div>
+{% if not packs %}
+<div class="alert warn">The library is empty. <a href="/prepare">Prepare and save a pack first.</a></div>
+{% else %}
+<form class="panel" method="post" action="/evaluate" enctype="multipart/form-data">
+  <label for="pack">Pack from the library</label>
+  <select id="pack" name="pack_id" required>
+    {% for p in packs %}<option value="{{ p.id }}" {% if p.id == selected %}selected{% endif %}>{{ p.name }} · {{ p.principle_count }} principles · validated {{ p.validated_at|dt }}</option>{% endfor %}
+  </select>
+  <label for="files">Documents to evaluate (DOCX, PDF, TXT or Markdown; several allowed)</label>
+  <input id="files" type="file" name="files" multiple required accept=".docx,.pdf,.txt,.md">
+  <label>Engine</label>
+  <div><label style="font-weight:400"><input type="radio" name="engine" value="auto" checked> Automatic: {% if credential %}Claude ({{ model }}), because an Anthropic credential is configured{% else %}offline rules engine, because no Anthropic credential is configured{% endif %}</label></div>
+  <div><label style="font-weight:400"><input type="radio" name="engine" value="claude" {% if not credential %}disabled{% endif %}> Claude ({{ model }}){% if not credential %} — set ANTHROPIC_API_KEY to enable{% endif %}</label></div>
+  <div><label style="font-weight:400"><input type="radio" name="engine" value="offline"> Offline rules engine (heuristic, no network)</label></div>
+  <p class="small">With Claude, the pack and the document text are sent to Anthropic's API. Every passage Claude quotes is checked verbatim against the document before it enters the report.</p>
+  <p><button class="btn" type="submit">Evaluate</button></p>
+</form>
+{% endif %}
+{% endblock %}

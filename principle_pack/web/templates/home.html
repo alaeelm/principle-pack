@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Start{% endblock %}
+{% block body %}
+<h1>Principle Pack</h1>
+<p class="sub">Turn a standard issued as a slide deck into a validated principle pack, keep it in the library, and evaluate other documents against it.</p>
+<div class="hero">
+  <section class="panel">
+    <h2>1 · Prepare a pack</h2>
+    <p>Read the deck, check each principle's enriched reading against its sources, accept or return each principle, then save the validated pack to the library.</p>
+    <a class="btn" href="/prepare">Prepare from a deck</a>
+    {% if drafts %}
+    <h3>Drafts in review</h3>
+    <ul>{% for d in drafts %}{% set acc, tot = d.progress %}<li><a href="/drafts/{{ d.id }}">{{ d.name }}</a> <span class="small">· {{ acc }} / {{ tot }} accepted</span></li>{% endfor %}</ul>
+    {% endif %}
+  </section>
+  <section class="panel">
+    <h2>2 · Evaluate documents</h2>
+    <p>Choose a saved pack from the library and evaluate one or more documents against it. Each document gets a report.</p>
+    <a class="btn" href="/evaluate">Evaluate documents</a>
+    {% if packs %}
+    <h3>Saved packs</h3>
+    <ul>{% for p in packs %}<li><a href="/library/{{ p.id }}">{{ p.name }}</a> <span class="small">· {{ p.principle_count }} principles · validated {{ p.validated_at|dt }}</span></li>{% endfor %}</ul>
+    {% endif %}
+    {% if reports %}
+    <h3>Recent reports</h3>
+    <ul>{% for r in reports %}<li><a href="/reports/{{ r.id }}">{{ r.document.filename }}</a> <span class="small">· against {{ r.pack.name }}</span></li>{% endfor %}</ul>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

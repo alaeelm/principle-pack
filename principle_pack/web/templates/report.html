@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Report · {{ report.document.filename }}{% endblock %}
+{% block nav_evaluate %}on{% endblock %}
+{% block body %}
+<p class="small">Evaluation report</p>
+<h1>{{ report.document.filename }} evaluated against “{{ report.pack.name }}”</h1>
+<p class="sub">Download: <a href="/reports/{{ report.id }}.pdf">PDF</a> · <a href="/reports/{{ report.id }}.md">Markdown</a> · <a href="/reports/{{ report.id }}.json">JSON</a></p>
+<div class="panel">
+  <table class="kv">
+    <tr><td>Document evaluated</td><td><b>{{ report.document.filename }}</b>{% if report.document.title %} — {{ report.document.title }}{% endif %}{% if report.document.reference %} ({{ report.document.reference }}){% endif %}<div class="small mono">SHA-256 {{ report.document.sha256 }}</div></td></tr>
+    <tr><td>Pack applied (from the library)</td><td><a href="/library/{{ report.pack.id }}"><b>{{ report.pack.name }}</b></a> · {{ report.pack.principle_count }} principles · validated {{ report.pack.validated_at|dt }}<div class="small mono">pack ID {{ report.pack.id }} · content SHA-256 {{ report.pack.content_sha256 }}</div></td></tr>
+    <tr><td>Source standard of the pack</td><td>{{ report.pack.source_filename }}{% if report.pack.code %} ({{ report.pack.code }}){% endif %}</td></tr>
+    <tr><td>Engine</td><td>{{ report.engine.label }}</td></tr>
+    <tr><td>Generated</td><td>{{ report.created_at|dt }}</td></tr>
+  </table>
+  <div class="summary">{% for s, n in report.summary.items() %}<div class="box"><b>{{ n }}</b><span class="badge r-{{ s }}">{{ STATUS_LABELS[s] }}</span></div>{% endfor %}</div>
+  {% for n in report.notes %}<div class="alert info small">{{ n }}</div>{% endfor %}
+</div>
+<h2>Every principle of the pack ({{ report.findings|length }})</h2>
+{% for f in report.findings %}
+<div class="panel finding r-{{ f.status }}">
+  <div class="item-head"><span class="pid" style="font-size:20px">{{ f.printed_id }}</span><span class="badge principle">Principle</span>
+    {% if f.body_kind == 'figure' %}<span class="badge figure">figure</span>{% endif %}<span class="badge r-{{ f.status }}">{{ f.status_label }}</span>
+    <span class="small mono">{{ f.principle_key }}</span></div>
+  <div class="wording" style="margin-top:8px">
+    <div class="headline">{{ f.headline }}</div>
+    {% if f.figure_key %}<img class="figure-img" style="max-width:360px" src="/library/{{ report.pack.id }}/figures/{{ f.figure_key }}.png" alt="Figure of principle {{ f.printed_id }}">{% endif %}
+    {% if f.caption %}<p>{{ f.caption }}</p>{% endif %}
+    {% if f.bullets %}<ul>{% for b in f.bullets %}<li>{{ b }}</li>{% endfor %}</ul>{% endif %}
+  </div>
+  <p><b>How the document addresses it.</b> {{ f.explanation }}</p>
+  {% if f.evidence %}
+  <b>Supporting passage{% if f.evidence|length > 1 %}s{% endif %}</b>
+  <ul class="evidence">{% for e in f.evidence %}<li><span class="quote">“{{ e.quote }}”</span> <span class="small">— {{ e.location }}</span></li>{% endfor %}</ul>
+  {% else %}
+  <p class="small">No passage: the document does not address this principle.</p>
+  {% endif %}
+  <p class="small">Judged by {{ 'Claude' if f.engine == 'claude' else 'the offline rules engine' }}.{% for n in f.notes %} {{ n }}{% endfor %}</p>
+</div>
+{% endfor %}
+{% endblock %}

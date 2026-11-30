@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Library{% endblock %}
+{% block nav_library %}on{% endblock %}
+{% block body %}
+<h1>Pack library</h1>
+<p class="sub">Validated packs are stored here and never change. Choose one to read it again or to evaluate documents against it.</p>
+<div class="panel">
+  {% if packs %}
+  <table>
+    <tr><th>Pack</th><th>Source standard</th><th>Validated</th><th>Content</th><th></th></tr>
+    {% for p in packs %}
+    <tr>
+      <td><a href="/library/{{ p.id }}"><b>{{ p.name }}</b></a><div class="small mono">{{ p.id }} · SHA-256 {{ p.content_sha256|short }}</div></td>
+      <td>{{ p.source_filename }}<div class="small">{{ p.code }}</div></td>
+      <td>{{ p.validated_at|dt }}</td>
+      <td>{{ p.principle_count }} principles<br><span class="small">{{ p.definition_count }} definitions</span></td>
+      <td><a class="btn ghost" href="/evaluate?pack={{ p.id }}">Evaluate</a></td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<p>No pack has been saved yet. <a href="/prepare">Prepare one from a deck.</a></p>{% endif %}
+</div>
+{% if drafts %}
+<h2>Drafts</h2>
+<div class="panel"><table><tr><th>Draft</th><th>Source</th><th>Status</th></tr>
+{% for d in drafts %}{% set acc, tot = d.progress %}<tr><td><a href="/drafts/{{ d.id }}">{{ d.name }}</a></td><td>{{ d.data.source.filename }}</td>
+<td>{% if d.data.saved_pack_ids %}Validated · saved as {% for pid in d.data.saved_pack_ids %}<a class="mono" href="/library/{{ pid }}">{{ pid }}</a>{% if not loop.last %}, {% endif %}{% endfor %}{% elif d.is_validated %}Validated · not saved yet{% else %}In review · {{ acc }} / {{ tot }} accepted{% endif %}</td></tr>{% endfor %}
+</table></div>
+{% endif %}
+{% endblock %}

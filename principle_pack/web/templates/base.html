@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Principle Pack{% endblock %} · Principle Pack</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="/classic">Principle Pack</a>
+  <nav>
+    <a href="/prepare" class="{% block nav_prepare %}{% endblock %}">Prepare</a>
+    <a href="/library" class="{% block nav_library %}{% endblock %}">Library</a>
+    <a href="/evaluate" class="{% block nav_evaluate %}{% endblock %}">Evaluate</a>
+  </nav>
+</div></header>
+<main class="wrap">
+{% block body %}{% endblock %}
+</main>
+<footer>Principle Pack {{ version }} · runs locally · packs are frozen once saved</footer>
+</body>
+</html>

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}{{ node.label }}{% endblock %}
+{% block body %}
+<p class="small"><a href="{{ base }}">{{ title }}</a>{% for n in chain[:-1] %} › <a href="{{ base }}/nodes/{{ n.key }}">{{ n.label }}</a>{% endfor %}</p>
+<h1>{{ node.label }}</h1>
+<p class="sub">{{ node.kind|replace('-', ' ')|capitalize }} · key <span class="mono">{{ node.key }}</span> · page{% if node.pages|length > 1 %}s{% endif %} {{ node.pages|join(', ') }}</p>
+<div class="grid2">
+<div>
+  {% if node.children %}
+  <div class="panel"><b>Parts</b><ul>{% for c in node.children %}<li><a href="{{ base }}/nodes/{{ c.key }}">{{ c.label }}</a> <span class="small">p.{{ c.pages|join(', ') }}</span></li>{% endfor %}</ul></div>
+  {% endif %}
+  {% for key in node.figure_keys %}{% set f = deck.figure(key) %}
+  <div class="panel"><b>{{ f.title or 'Figure' }}</b><br><img class="figure-img" src="{{ base }}/figures/{{ key }}.png" alt="{{ f.title or 'Figure' }}"></div>
+  {% endfor %}
+  <div class="panel">
+    <h2 style="margin-top:0">Text of this part ({{ node.statements|length }} statements)</h2>
+    {% if node.statements %}
+    {% set ns = namespace(h='__none__') %}
+    {% for s in node.statements %}
+      {% if s.heading != ns.h %}{% set ns.h = s.heading %}{% if s.heading %}<h3>{{ s.heading }}</h3>{% endif %}{% endif %}
+      <p>{% if s.kind == 'bullet' %}• {% endif %}{{ s.text }} <span class="small">(p.{{ s.page }})</span></p>
+    {% endfor %}
+    {% else %}<p class="small">This part holds no prose; see its items or parts.</p>{% endif %}
+  </div>
+  {% if node.item_keys %}
+  <div class="panel"><b>Items printed here</b><ul>{% for k in node.item_keys %}{% set it = deck.item(k) %}<li><span class="badge {{ it.kind }}">{{ it.kind|capitalize }}</span> <a href="{{ base }}/items/{{ k }}">{{ it.printed_id or it.concept }}</a> — {{ it.headline }}</li>{% endfor %}</ul></div>
+  {% endif %}
+</div>
+<aside class="panel"><b>Source slides</b>
+  <div class="thumbs">{% for pg in node.pages %}<a href="{{ base }}/pages/{{ pg }}.png"><img src="{{ base }}/pages/{{ pg }}.png" alt="Slide {{ pg }}"></a>{% endfor %}</div>
+</aside>
+</div>
+{% endblock %}
