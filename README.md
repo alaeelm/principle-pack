@@ -2,14 +2,14 @@
 
 Principle Pack turns a standard issued as a slide deck into a **validated principle pack**, stores the pack in a **library**, and **evaluates** other documents against a pack chosen from that library. Each evaluation produces a **report** in HTML, Markdown, JSON and PDF.
 
-It was built for the Expression of Need *Principle Pack*: the standard is `condition-grading.pdf` (NCS-WMG-2024, issued 12 March 2024) and the document to evaluate is `method-note-zone-north.docx`. Both are in `samples/`, copied from the files supplied with the need.
+Sample inputs are in `samples/`: a standard, `condition-grading.pdf` (NCS-WMG-2024, issued 12 March 2024), and a document to evaluate, `method-note-zone-north.docx`.
 
-- **Specification:** [SPEC.md](SPEC.md) lists every requirement, the decisions taken on the deck's edge cases, and a hand-written reference reading of the method note.
-- **Tests:** `tests/` holds the acceptance tests; each test file maps to needs N1–N7, R1–R4 and A1–A5.
+- **Specification:** [SPEC.md](SPEC.md) lists every requirement, how each edge case of the sample standard is handled, and the expected evaluation of the sample document.
+- **Tests:** `tests/` and `frontend/src/test/` hold the acceptance tests, mapped to the requirements in the specification.
 
 ## Run it locally
 
-You need Python 3.9 or later; the project was tested with the system Python 3.9.6 on macOS arm64. No database server, Node.js or account is required.
+Requirements: Python 3.9 or later. No database server or Node.js is needed to run the app.
 
 ```bash
 cd principle-pack
@@ -43,7 +43,7 @@ Two readers can extract the rules. The layout reader is fast and exact, but it u
 
 ## Front end (React)
 
-The React app lives in `frontend/`: Vite, React 18, TypeScript in strict mode, React Router and Vitest. Its production build in `frontend/dist` is served by the Python app, so running the app needs no Node.js. To change the front end you need Node.js 20 or later. A copy can be installed inside the project, without admin rights, into `.tools/node`:
+The React app lives in `frontend/`: Vite, React 18, TypeScript in strict mode, React Router and Vitest. Its production build in `frontend/dist` is served by the Python app, so running the app needs no Node.js. Changing the front end requires Node.js 20 or later:
 
 ```bash
 cd frontend
@@ -61,21 +61,6 @@ npm run build    # type check and production build into frontend/dist
 ```
 
 The suite runs offline and needs no API key. The Claude engine is exercised with a test double of the Anthropic SDK.
-
-## Demo script (video, deliverable D2)
-
-Each step names the check from the Expression of Need that it shows.
-
-1. **Prepare.** Open *Prepare* and upload `samples/condition-grading.pdf`, or click *Read the supplied deck*.
-2. **A1, structure in deck order.** The draft page opens on *Structure of the deck, in deck order*. It lists the front matter (cover, contents, version, amendments), sections 1 to 7 with their page ranges, subsections 4.1, 5.1, 5.2, 6.1 and 6.2, and appendices 7.1 to 7.4 plus *Rules carried by the appendix*.
-3. **A2, a principle identified as a principle.** In the principles table, open **4.1** (*Every segment receives exactly one condition grade…*). It carries the *Principle* badge and its printed identifier. The table also shows that **4.3** is printed twice and flags both entries.
-4. **A3, enriched principle with traced sentences.** Open **4.2**. Its body is a figure, kept as an image with its wording. The enriched reading starts with a text interpretation of the figure, then quotes principle 4.1 (the principle it brings in) and appendix 7.2. Each added sentence shows its source and page. Click a source chip to see the source text and the slide image. **6.2 (ter)**, which brings in principle 6.2 (bis), is another example.
-5. **A4, unresolved citation.** Open **6.4**. "section 9" is marked *Unresolved* in the wording because section 9 left the standard in version 2. The deck's own mentions of it are shown as context only. The reference `NCS-TRK-2019, §3` is also unresolved, because that document is not supplied.
-6. **N5, review.** On **5.4**, type a reviewer name and a note, then *Return for revision*. Edit the added sentences in the editor; each line ends with a source tag such as `[d-3.3]`. Click *Save revision*, then *Accept*. *Accept* moves to the next principle; accept the rest until the progress bar shows 21 / 21.
-7. **N6, library.** Click *Save validated pack*. The pack appears in the *Library* and can be reopened at any time, including after a restart.
-8. **A5, report.** Open *Evaluate*, choose the pack, upload `samples/method-note-zone-north.docx` and click *Evaluate*. The report names the document and the pack. It lists all 21 principles with identifier and wording, states the result for each, and quotes the supporting passage with its location. A principle that is not addressed says so, with no passage. Download the PDF, Markdown or JSON from the top of the report.
-
-[SPEC.md section 11](SPEC.md#11-reference-reading-of-the-supplied-method-note) gives the expected result for every principle, so the report can be checked on camera.
 
 ## Command line
 
@@ -112,5 +97,5 @@ The deck contains deliberate edge cases, and SPEC.md section 7 records how each 
 
 - The layout reader expects this deck family's conventions; other layouts need Claude and a key. Claude's extraction takes about a minute per rulebook.
 - Figure interpretation recognises labelled rows of boxes. Other figures get their labels listed for the reviewer to complete.
-- The offline engine is a screening aid; Claude is the intended evaluator. The tests exercise the Claude path with a test double; a live run on the supplied documents returned all 21 verdicts of the reference reading in SPEC.md section 11.
-- There is no authentication, because the tool runs locally. Reviewer names are typed with each action.
+- The offline engine is a screening aid; Claude is the intended evaluator. The tests exercise the Claude integration with a test double of the Anthropic SDK.
+- There is no authentication; the tool is designed to run locally. Reviewer names are entered with each action.

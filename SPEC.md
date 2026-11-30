@@ -1,8 +1,8 @@
 # Principle Pack — Specification
 
-Version 1.0 · 25 November 2026 · Agreed after the interview recorded in section 3.
+Version 1.0 · 25 November 2026
 
-Principle Pack turns a standard issued as a slide deck into a **validated principle pack**, stores the pack in a **library**, and **evaluates** other documents against a pack chosen from that library. Every evaluation produces a **report**. This specification answers the Expression of Need (needs N1–N7, report contents R1–R4, video checks A1–A5, deliverables D1–D2).
+Principle Pack turns a standard issued as a slide deck into a **validated principle pack**, stores the pack in a **library**, and **evaluates** other documents against a pack chosen from that library. Every evaluation produces a **report**. Requirements are numbered as needs N1–N7, report contents R1–R4 and acceptance checks A1–A5.
 
 ---
 
@@ -19,12 +19,12 @@ The application accepts any slide deck that follows the same publishing conventi
 
 A preparer uploads the deck. Principle Pack shows the deck's structure in deck order, every definition and every principle under its printed identifier, and an enriched reading of each principle whose added sentences are quoted from the deck with their source. A reviewer accepts each principle or returns it with a note; a returned principle is revised in the app and reviewed again. When every principle is accepted the pack is validated and can be saved to the library. Later, anyone opens the library, chooses a saved pack, uploads one or more documents and receives one report per document. Each report names the document and the pack, lists every principle of the pack with its identifier and wording, states how the document addresses it, and quotes the supporting passage, or states that the principle is not addressed.
 
-## 3. Decisions taken in the interview
+## 3. Key technical decisions
 
 | Topic | Decision |
 |---|---|
-| Technology | Python 3.9 (the interpreter available on the target Mac), FastAPI, server-rendered HTML with Jinja2, SQLite for the library, PyMuPDF for reading and rendering PDF, pytest for tests. No Node.js, no build step. |
-| Use of AI | Hybrid. Deck reading and enrichment are deterministic: every added sentence is quoted from the deck, so no rule can be invented. The document evaluation uses Claude (`claude-opus-5-5`) when an Anthropic credential is configured; every passage Claude cites is verified verbatim against the document. An offline rules engine produces the report when no credential is present, so tests and demos never depend on the network. |
+| Technology | Python 3.9+, FastAPI with a JSON API, a React and TypeScript front end built with Vite, server-rendered fallback pages with Jinja2, SQLite for the library, PyMuPDF for reading and rendering PDF, pytest and Vitest for tests. |
+| Use of AI | Hybrid. Deck reading and enrichment are deterministic: every added sentence is quoted from the deck, so no rule can be invented. The document evaluation uses Claude (`claude-opus-5-5`) when an Anthropic credential is configured; every passage Claude cites is verified verbatim against the document. An offline rules engine produces the report when no credential is present, so tests never depend on the network. |
 | Revision | The reviewer returns a principle with a mandatory note. The enriched reading is edited in the app; each edited sentence must carry a source tag that resolves to the deck and must be supported by that source. The principle then goes back for review. |
 | Report formats | HTML page in the app, plus downloadable Markdown, JSON and PDF. |
 
@@ -238,7 +238,7 @@ Each requirement lists the need it serves. Section 10 maps every requirement to 
 
 ## 11. Reference reading of the supplied method note
 
-This is the expected outcome of evaluating `method-note-zone-north.docx` against the pack prepared from `condition-grading.pdf`, written by hand from both documents. The test double for the Claude engine returns this reading, and the demo can be checked against it. The offline engine is heuristic and is only required to match the rows marked ✓ in the last column.
+This is the expected outcome of evaluating `method-note-zone-north.docx` against the pack prepared from `condition-grading.pdf`, written by hand from both documents. The test double for the Claude engine returns this reading, and live results can be compared with it. The offline engine is heuristic and is only required to match the rows marked ✓ in the last column.
 
 | Principle | Expected status | Key passage of the method note | Offline must match |
 |---|---|---|---|
@@ -266,9 +266,8 @@ This is the expected outcome of evaluating `method-note-zone-north.docx` against
 
 ## 12. Assumptions and limits
 
-- The layout reader relies on the publishing conventions of the Northline deck family (fonts, colours, table headers, rules, bullet dots). Decks with other conventions are read by Claude (FR-8b), checked against the PDF text; without a credential they degrade to warnings, not crashes. A live run on the supplied deck found Claude's reading identical to the layout reader's on all 21 principles and 10 definitions.
+- The layout reader relies on the publishing conventions of the Northline deck family (fonts, colours, table headers, rules, bullet dots). Decks with other conventions are read by Claude (FR-8b), checked against the PDF text; without a credential they degrade to warnings, not crashes.
 - Figure interpretation is deterministic and covers labelled scales and rows of boxes. Other figures receive a label list for the reviewer to complete.
 - The offline engine is a screening aid. Its verdicts are labelled as such in every report; the Claude engine is the intended evaluator.
-- The Claude path is tested with a test double. A live run on 25 November 2026 matched the reference reading of section 11 on all 21 principles. A live call needs the user's own Anthropic credential, read from the environment or from a `.env` file.
+- The Claude integration is tested with a test double. A live call needs an Anthropic credential, read from the environment or from a `.env` file.
 - There is no user authentication: the tool runs locally for one team. The reviewer name is typed on each action.
-- Video demo (D2) is recorded by the user; `README.md` contains a step-by-step script covering A1–A5.
