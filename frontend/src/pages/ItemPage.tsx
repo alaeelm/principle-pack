@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../api";
 import { ErrorMessage, Loading, Problems, ReviewBadge, usePageTitle } from "../components/ui";
 import type { Definition, Principle, Reading, ReviewState, Workspace } from "../types";
-import { findItem, formatTime, KIND_LABELS, nodeChain, nodeLabel, rememberName, rememberedName, sourceHref, unresolved, wordingParts } from "../util";
+import { findItem, formatTime, KIND_LABELS, tidy, nodeChain, nodeLabel, rememberName, rememberedName, sourceHref, unresolved, wordingParts } from "../util";
 import { useWorkspace } from "./useWorkspace";
 
 function SlideThumbs({ base, pages }: { base: string; pages: number[] }) {
@@ -21,7 +21,7 @@ function DefinitionView({ ws, item }: { ws: Workspace; item: Definition }) {
   return (
     <>
       <div className="item-head"><span className="item-id">{item.printed_id ?? "—"}</span><span className="badge definition">Definition</span><h1>{item.concept}</h1></div>
-      <p className="sub">{item.printed_id ? `Definition ${item.printed_id}` : "No printed identifier"} · page {item.page}{item.reference && ` · Reference: ${item.reference}`}</p>
+      <p className="sub">{item.printed_id ? `Definition ${item.printed_id}` : "No printed identifier"}, page {item.page}{item.reference && `. Reference: ${item.reference}`}</p>
       <div className="grid2">
         <div className="panel"><div className="wording"><div className="headline">{item.headline}</div><ul>{item.bullets.map((b) => <li key={b}>{b}</li>)}</ul></div></div>
         <aside><SlideThumbs base={ws.asset_base} pages={[item.page]} /></aside>
@@ -57,7 +57,7 @@ function ReadingView({ reading, base }: { reading: Reading; base: string }) {
       {mats.length === 0 ? <p className="small">No material is brought in.</p> : (
         <ol className="added">{mats.map((s) => (
           <li key={s.id} id={s.id}><span className="quote">“{s.text}”</span>
-            <div className="source">Source: <Link className="src" to={sourceHref(base, s.source_key)}>{s.source_label} · p.{s.page}</Link>
+            <div className="source">Source: <Link className="src" to={sourceHref(base, s.source_key)}>{tidy(s.source_label)}, page {s.page}</Link>
               {s.via && <span className="small">for “{s.via}”</span>}</div>
           </li>
         ))}</ol>
@@ -67,12 +67,12 @@ function ReadingView({ reading, base }: { reading: Reading; base: string }) {
           <h3>Unresolved citations ({missing.length})</h3>
           {missing.map((c) => (
             <div key={c.text + c.origin} className="unres">
-              <h4>Unresolved: “{c.text}” <span className="small">· {c.origin === "wording" ? "named in the wording" : "Reference column"}</span></h4>
-              <div>{c.note}</div>
+              <h4>Unresolved: “{c.text}” <span className="small">({c.origin === "wording" ? "named in the wording" : "Reference column"})</span></h4>
+              <div>{tidy(c.note)}</div>
               {c.context.length > 0 && (
                 <>
                   <div className="small">Related mentions in the standard:</div>
-                  <ul className="ctx">{c.context.map((l, i) => <li key={i}>{l.text} <span className="small">(p.{l.page})</span></li>)}</ul>
+                  <ul className="ctx">{c.context.map((l, i) => <li key={i}>{tidy(l.text)} <span className="small">(page {l.page})</span></li>)}</ul>
                 </>
               )}
             </div>
@@ -95,7 +95,7 @@ function Citations({ reading, base }: { reading: Reading; base: string }) {
             <td className="small">{c.origin === "wording" ? "wording" : "Reference column"}</td>
             <td className="small">{KIND_LABELS[c.kind] ?? c.kind}</td>
             <td><span className={`badge ${c.status === "resolved" ? "resolved" : "unresolved"}`}>{c.status}</span>{c.flags.map((f) => <span key={f} className="badge irregular"> {f}</span>)}</td>
-            <td className="small">{c.note} {c.status === "resolved" && c.target_keys[0] && <Link to={sourceHref(base, c.target_keys[0])}>open</Link>}</td>
+            <td className="small">{tidy(c.note)} {c.status === "resolved" && c.target_keys[0] && <Link to={sourceHref(base, c.target_keys[0])}>open</Link>}</td>
           </tr>
         ))}</tbody>
       </table>
@@ -150,7 +150,7 @@ function ReviewPanel({ ws, item, review, onChange }: { ws: Workspace; item: Prin
       <h3>History</h3>
       {review.history.length === 0 ? <p className="small">No review action yet.</p> : (
         <ol className="history">{review.history.map((h, i) => (
-          <li key={i}><b>{h.action}</b> by {h.actor} · {formatTime(h.at)} · reading v{h.reading_version}{h.note && <><br /><span className="small">{h.note}</span></>}</li>
+          <li key={i}><b>{h.action === "accept" ? "Accepted" : h.action === "return" ? "Returned" : "Revised"}</b> by {h.actor}, {formatTime(h.at)}{h.note && <><br /><span className="small">{h.note}</span></>}</li>
         ))}</ol>
       )}
     </div>
@@ -196,7 +196,7 @@ function ReviseEditor({ ws, item, onChange }: { ws: Workspace; item: Principle; 
       <input id="editor" type="text" value={editor} onChange={(e) => setEditor(e.target.value)} autoComplete="name" />
       <p><button className="btn" type="submit" disabled={busy || text === null}>Save revision</button></p>
       <details><summary className="small">Source tags you can use ({ws.sources.length})</summary>
-        <ul className="small">{ws.sources.map((s) => <li key={s.key}><span className="mono">[{s.key}]</span> {s.label}{s.page && ` · p.${s.page}`}</li>)}</ul>
+        <ul className="small">{ws.sources.map((s) => <li key={s.key}><span className="mono">[{s.key}]</span> {tidy(s.label)}{s.page && `, page ${s.page}`}</li>)}</ul>
       </details>
     </form>
   );
@@ -216,7 +216,7 @@ function PrincipleView({ ws, item, base, onChange }: { ws: Workspace; item: Prin
         {item.body_kind === "figure" && <span className="badge figure">body is a figure</span>}
         <ReviewBadge status={review.status} />
       </div>
-      <p className="sub">{chain.length ? nodeLabel(chain[chain.length - 1]) : ""} · page{item.pages.length > 1 ? "s" : ""} {item.pages.join("–")}{item.reference && ` · Reference: ${item.reference}`}</p>
+      <p className="sub">{chain.length ? nodeLabel(chain[chain.length - 1]) : ""}, page{item.pages.length > 1 ? "s" : ""} {item.pages.join("–")}{item.reference && `. Reference: ${item.reference}`}</p>
       {item.flags.map((f) => <div key={f.message} className="alert warn small">{f.message}</div>)}
       <div className="grid2">
         <div>
@@ -233,8 +233,8 @@ function PrincipleView({ ws, item, base, onChange }: { ws: Workspace; item: Prin
           <ReadingView reading={reading} base={base} />
           <Citations reading={reading} base={base} />
           <div className="navrow">
-            <span>{i > 0 && <Link to={`${base}/items/${keys[i - 1]}`}>← previous principle</Link>}</span>
-            <span>{i + 1 < keys.length && <Link to={`${base}/items/${keys[i + 1]}`}>next principle →</Link>}</span>
+            <span>{i > 0 && <Link to={`${base}/items/${keys[i - 1]}`}>Previous principle</Link>}</span>
+            <span>{i + 1 < keys.length && <Link to={`${base}/items/${keys[i + 1]}`}>Next principle</Link>}</span>
           </div>
         </div>
         <aside>

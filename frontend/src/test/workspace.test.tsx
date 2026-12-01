@@ -8,7 +8,7 @@ describe("draft overview (A1, A2)", () => {
   it("shows the structure in deck order, the principles and the progress", async () => {
     mockApi({ [`GET /api/drafts/${draft.id}`]: draft });
     renderAt(`/drafts/${draft.id}`);
-    const structure = await screen.findByRole("region", { name: /structure of the deck/i });
+    const structure = await screen.findByRole("region", { name: /structure of the standard/i });
     const titles = within(structure).getAllByRole("link").map((a) => a.textContent ?? "");
     const order = ["Cover", "Context, objectives and scope", "Definitions", "Mapping a segment", "Cutting the inspection sample",
       "The margin of caution", "Appendix", "Overlapping inspection windows", "Rules carried by the appendix"];
@@ -17,7 +17,7 @@ describe("draft overview (A1, A2)", () => {
     expect([...positions].sort((a, b) => a - b)).toEqual(positions);
     expect(screen.getByText(/Review progress: 3 \/ 21 principles accepted/)).toBeInTheDocument();
     const principles = screen.getByRole("region", { name: /principles \(21\)/i });
-    expect(within(principles).getAllByText("Principle")).toHaveLength(21);
+    expect(within(principles).getAllByRole("row")).toHaveLength(22);
     expect(within(principles).getAllByTitle(/also printed on another principle/)).toHaveLength(2);
     expect(within(principles).getByText("Returned for revision")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save validated pack" })).toBeDisabled();

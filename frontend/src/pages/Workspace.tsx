@@ -12,7 +12,7 @@ function Tree({ nodes, ws, base }: { nodes: DeckNode[]; ws: WorkspaceData; base:
       {nodes.map((n) => (
         <li key={n.key}>
           <div className="node-line">
-            <span className="node-num">{n.kind === "front-matter" ? "Front" : n.number ?? "·"}</span>
+            <span className="node-num">{n.kind === "front-matter" ? "" : n.number ?? ""}</span>
             <Link to={`${base}/nodes/${n.key}`}><b>{n.title}</b></Link>
             <span className="node-kind">{n.kind === "front-matter" ? "front matter" : n.kind}</span>
             <span className="small">{pageRange(n.pages)}</span>
@@ -74,7 +74,7 @@ function PackReports({ packId }: { packId: string }) {
           <thead><tr><th>Document</th><th>Generated</th><th>Results</th></tr></thead>
           <tbody>{data.map((r) => (
             <tr key={r.id}><td><Link to={`/reports/${r.id}`}>{r.document.filename}</Link></td><td>{formatTime(r.created_at)}</td>
-              <td className="small">{VERDICTS.map((v) => `${VERDICT_LABELS[v]}: ${r.summary[v] ?? 0}`).join(" · ")}</td></tr>
+              <td className="small">{VERDICTS.map((v) => `${VERDICT_LABELS[v]}: ${r.summary[v] ?? 0}`).join(", ")}</td></tr>
           ))}</tbody>
         </table>
       )}
@@ -93,16 +93,15 @@ export default function Workspace({ kind }: { kind: "draft" | "pack" }) {
   const pct = ws.progress.total ? Math.round((100 * ws.progress.accepted) / ws.progress.total) : 0;
   return (
     <>
-      <p className="small">{kind === "draft" ? "Draft in review" : "Saved pack · library"}</p>
       <h1>{ws.name}</h1>
-      <p className="sub">{ws.source.filename} · {deck.page_count} pages{deck.metadata.issue_date && ` · issued ${deck.metadata.issue_date}`} · {deck.principles.length} principles · {deck.definitions.length} definitions</p>
+      <p className="sub">{kind === "draft" ? "Draft in review. " : "Saved pack. "}{deck.principles.length} principles and {deck.definitions.length} definitions from {ws.source.filename}, {deck.page_count} pages{deck.metadata.issue_date && `, issued ${deck.metadata.issue_date.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())}`}.</p>
 
       {kind === "draft" ? (
         <div className="panel">
           <b>Review progress: {ws.progress.accepted} / {ws.progress.total} principles accepted</b>
           <div className="progress" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Review progress"><div style={{ width: `${pct}%` }} /></div>
           {ws.saved_pack_ids.length > 0 ? (
-            <div className="alert ok">This draft was saved to the library as {ws.saved_pack_ids.map((id, i) => <span key={id}>{i > 0 && ", "}<Link to={`/library/${id}`}>{id}</Link></span>)}. Changes made here do not alter a saved pack.</div>
+            <div className="alert ok">This draft is saved to the library. <Link to={`/library/${ws.saved_pack_ids[ws.saved_pack_ids.length - 1]}`}>Open the saved pack</Link>. Changes made here do not alter it.</div>
           ) : ws.validated ? (
             <div className="alert ok">Every principle is accepted. The pack is validated and can be saved to the library.</div>
           ) : (
@@ -112,8 +111,8 @@ export default function Workspace({ kind }: { kind: "draft" | "pack" }) {
         </div>
       ) : (
         <div className="panel">
-          <b>Validated {formatTime(ws.validated_at)}</b> · reviewed by {(ws.reviewers ?? []).join(", ")}
-          <p className="small">Saved packs cannot be changed. <a href={`${ws.asset_base}/source`}>Download the source standard</a> · <a href={`${ws.asset_base}/pack.json`}>Export as JSON</a></p>
+          <b>Validated {formatTime(ws.validated_at)}</b> by {(ws.reviewers ?? []).join(", ")}
+          <p className="small">Saved packs cannot be changed. <a href={`${ws.asset_base}/source`}>Download the source standard</a> or <a href={`${ws.asset_base}/pack.json`}>Export as JSON</a></p>
           <Link className="btn" to={`/evaluate?pack=${ws.id}`}>Evaluate documents against this pack</Link>
         </div>
       )}
@@ -128,21 +127,19 @@ export default function Workspace({ kind }: { kind: "draft" | "pack" }) {
       {deck.warnings.length > 0 && <div className="alert warn"><b>Reading warnings</b><ul>{deck.warnings.map((w) => <li key={w}>{w}</li>)}</ul></div>}
 
       <section className="panel" aria-labelledby="structure-title">
-        <h2 id="structure-title">Structure of the deck, in deck order</h2>
+        <h2 id="structure-title">Structure of the standard</h2>
         <p className="small">Sections and appendices in the order of the standard, with the principles (P) and definitions (D) in each part.</p>
         <Tree nodes={deck.structure} ws={ws} base={base} />
       </section>
 
       <section className="panel" aria-labelledby="principles-title">
-        <h2 id="principles-title">Principles ({deck.principles.length}), under their printed identifiers</h2>
+        <h2 id="principles-title">Principles ({deck.principles.length})</h2>
         <table>
-          <thead><tr><th>Printed ID</th><th>Item</th><th>Wording (first sentence)</th><th>Body</th><th>Page</th><th>Review</th></tr></thead>
+          <thead><tr><th>Number</th><th>First sentence</th><th>Page</th><th>Review</th></tr></thead>
           <tbody>{deck.principles.map((p) => (
             <tr key={p.key}>
-              <td className="pid"><Link to={`${base}/items/${p.key}`}>{p.printed_id}</Link></td>
-              <td><span className="badge principle">Principle</span>{p.flags.filter((f) => f.code === "duplicate-id").map((f) => <span key={f.message} className="badge flag" title={f.message}> duplicate ID</span>)}</td>
-              <td>{p.headline}</td>
-              <td>{p.body_kind === "figure" ? <span className="badge figure">figure</span> : "text"}</td>
+              <td className="pid"><Link to={`${base}/items/${p.key}`}>{p.printed_id}</Link>{p.flags.filter((f) => f.code === "duplicate-id").map((f) => <div key={f.message}><span className="badge flag" title={f.message}>number used twice</span></div>)}</td>
+              <td>{p.headline}{p.body_kind === "figure" && <> <span className="badge figure">figure</span></>}</td>
               <td>{p.pages.join("–")}</td>
               <td><ReviewBadge status={ws.reviews[p.key].status} /></td>
             </tr>
@@ -153,13 +150,12 @@ export default function Workspace({ kind }: { kind: "draft" | "pack" }) {
       <section className="panel" aria-labelledby="definitions-title">
         <h2 id="definitions-title">Definitions ({deck.definitions.length})</h2>
         <table>
-          <thead><tr><th>Printed ID</th><th>Concept</th><th>Definition</th><th>Reference</th><th>Page</th></tr></thead>
+          <thead><tr><th>Number</th><th>Term</th><th>Definition</th><th>Page</th></tr></thead>
           <tbody>{deck.definitions.map((d) => (
             <tr key={d.key}>
               <td className="pid"><Link to={`${base}/items/${d.key}`}>{d.printed_id ?? "—"}</Link></td>
-              <td><span className="badge definition">Definition</span> <b>{d.concept}</b>{!d.printed_id && <div className="small">no printed identifier</div>}</td>
+              <td><b>{d.concept}</b></td>
               <td>{d.headline}</td>
-              <td className="small">{d.reference || "blank (this issue)"}</td>
               <td>{d.page}</td>
             </tr>
           ))}</tbody>

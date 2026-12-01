@@ -42,8 +42,8 @@ export default function Library() {
                   <td><Link to={`/drafts/${d.id}`}>{d.name}</Link></td>
                   <td>{d.source_filename}</td>
                   <td>{d.saved_pack_ids.length > 0
-                    ? <>Saved to the library · <Link to={`/library/${d.saved_pack_ids[d.saved_pack_ids.length - 1]}`}>open pack</Link></>
-                    : d.validated ? "Validated · not saved yet" : `In review · ${d.progress.accepted} / ${d.progress.total} accepted`}</td>
+                    ? <>Saved to the library. <Link to={`/library/${d.saved_pack_ids[d.saved_pack_ids.length - 1]}`}>open pack</Link></>
+                    : d.validated ? "Validated, not saved yet" : `In review, ${d.progress.accepted} of ${d.progress.total} accepted`}</td>
                 </tr>
               ))}</tbody>
             </table>

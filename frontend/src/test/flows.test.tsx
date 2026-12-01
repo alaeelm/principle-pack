@@ -61,7 +61,7 @@ describe("library and evaluation (N6, N7)", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(/at least one document/);
     await userEvent.upload(screen.getByLabelText(/Documents \(DOCX/), new File(["x"], "method-note-zone-north.docx"));
     await userEvent.click(screen.getByRole("button", { name: "Evaluate" }));
-    expect(await screen.findByRole("heading", { level: 1, name: /method-note-zone-north.docx evaluated against/ })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: /Report on method-note-zone-north.docx/ })).toBeInTheDocument();
     const form = calls.find((c) => c.method === "POST")!.init!.body as FormData;
     expect(form.get("pack_id")).toBe(packs[0].id);
     expect(form.get("engine")).toBe("auto");
@@ -77,6 +77,9 @@ describe("report (R1–R4, A5)", () => {
     expect(screen.getAllByRole("article")).toHaveLength(21);
     for (const id of ["3.7", "6.2 (quater)", "7.7"]) expect(screen.getByRole("article", { name: `Principle ${id}` })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "PDF" })).toHaveAttribute("href", `/reports/${report.id}.pdf`);
+    const ledger = screen.getByRole("navigation", { name: /result of each principle/i });
+    expect(within(ledger).getAllByRole("link")).toHaveLength(21);
+    expect(within(ledger).getByRole("link", { name: /^Principle 5\.1: / })).toHaveAttribute("href", "#f-p-5.1");
     const notAddressed = report.findings.filter((f) => f.status === "not_addressed").length;
     await userEvent.click(screen.getByRole("button", { name: /Not addressed/ }));
     const shown = screen.getAllByRole("article");
@@ -95,7 +98,7 @@ describe("routing", () => {
   it("shows the start page with both workflows", async () => {
     mockApi({ "GET /api/drafts": [], "GET /api/packs": packs, "GET /api/reports": [] });
     renderAt("/");
-    expect(await screen.findByRole("link", { name: "Prepare from a deck" })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Prepare a pack" })).toBeInTheDocument();
     expect(await screen.findByText(packs[0].name)).toBeInTheDocument();
   });
 });

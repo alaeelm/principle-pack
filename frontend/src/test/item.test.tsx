@@ -14,7 +14,7 @@ describe("principle page (A3, A4, N4, N5)", () => {
     expect(img).toHaveAttribute("src", `${base}/figures/fig-p-4.2.png`);
     expect(screen.getByText(/The figure shows a row of six boxes/)).toBeInTheDocument();
     expect(screen.getByText("“Every segment receives exactly one condition grade for an inspection window.”")).toBeInTheDocument();
-    const source = screen.getByRole("link", { name: "Principle 4.1 · p.17" });
+    const source = screen.getByRole("link", { name: "Principle 4.1, page 17" });
     expect(source).toHaveAttribute("href", `${base}/items/p-4.1`);
   });
 
@@ -80,7 +80,7 @@ describe("principle page (A3, A4, N4, N5)", () => {
   it("shows a part of the deck with its text", async () => {
     mockApi({ [`GET /api/drafts/${draft.id}`]: draft });
     renderAt(`${base}/nodes/s-6.2`);
-    expect(await screen.findByRole("heading", { name: "Section 6.2 — The margin of caution" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Section 6.2: The margin of caution" })).toBeInTheDocument();
     expect(screen.getAllByText(/margin of caution/).length).toBeGreaterThan(2);
   });
 });

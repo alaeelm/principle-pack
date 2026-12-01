@@ -16,7 +16,7 @@ describe("util", () => {
   });
 
   it("finds nodes and their labels", () => {
-    expect(nodeLabel(findNode(ws.deck, "s-7.1")!)).toBe("Appendix 7.1 — Overlapping inspection windows");
+    expect(nodeLabel(findNode(ws.deck, "s-7.1")!)).toBe("Appendix 7.1: Overlapping inspection windows");
     expect(nodeChain(ws.deck, "s-6.2").map((n) => n.key)).toEqual(["s-6", "s-6.2"]);
     expect(pageRange([5, 6, 7, 8])).toBe("p.5–8");
     expect(pageRange([16])).toBe("p.16");

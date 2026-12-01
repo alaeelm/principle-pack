@@ -4,13 +4,18 @@ export const REVIEW_LABELS: Record<ReviewStatus, string> = {
   pending: "Pending review", accepted: "Accepted", returned: "Returned for revision", revised: "Revised, awaiting review",
 };
 export const VERDICT_LABELS: Record<Verdict, string> = {
-  consistent: "Addressed — consistent", partial: "Addressed — partially", conflicts: "Addressed — conflicts", not_addressed: "Not addressed",
+  consistent: "Consistent", partial: "Partly addressed", conflicts: "Conflict", not_addressed: "Not addressed",
 };
 export const VERDICTS: Verdict[] = ["consistent", "partial", "conflicts", "not_addressed"];
 export const KIND_LABELS: Record<string, string> = {
   principle: "principle", section: "section", appendix: "appendix", concept: "defined concept",
   "external-document": "external document", series: "series", "this-issue": "this issue", internal: "part of this deck",
 };
+
+/** Present labels and table rows from the standard in plain punctuation ("A — B" becomes "A: B", "x · y" becomes "x; y"). */
+export function tidy(text: string): string {
+  return text.replace(/ — /g, ": ").replace(/ · /g, "; ");
+}
 
 export function formatTime(value?: string | null): string {
   if (!value) return "";
@@ -49,10 +54,10 @@ export function nodeChain(deck: Deck, key: string): DeckNode[] {
 }
 
 export function nodeLabel(n: DeckNode): string {
-  if (n.kind === "front-matter") return `Front matter — ${n.title}`;
+  if (n.kind === "front-matter") return `Front matter: ${n.title}`;
   if (!n.number) return n.title;
-  if (n.kind === "appendix" && n.number.includes(".")) return `Appendix ${n.number} — ${n.title}`;
-  return `Section ${n.number} — ${n.title}`;
+  if (n.kind === "appendix" && n.number.includes(".")) return `Appendix ${n.number}: ${n.title}`;
+  return `Section ${n.number}: ${n.title}`;
 }
 
 export function findItem(deck: Deck, key: string): Principle | Definition | undefined {

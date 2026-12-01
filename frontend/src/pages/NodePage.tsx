@@ -1,6 +1,6 @@
 import { Link, useParams } from "react-router-dom";
 import { ErrorMessage, Loading, usePageTitle } from "../components/ui";
-import { findItem, findNode, nodeChain, nodeLabel } from "../util";
+import { findItem, findNode, nodeChain, nodeLabel, tidy } from "../util";
 import { useWorkspace } from "./useWorkspace";
 
 export default function NodePage({ kind }: { kind: "draft" | "pack" }) {
@@ -34,7 +34,7 @@ export default function NodePage({ kind }: { kind: "draft" | "pack" }) {
               return (
                 <div key={i}>
                   {showHeading && s.heading && <h3>{s.heading}</h3>}
-                  <p>{s.kind === "bullet" && "• "}{s.text} <span className="small">(p.{s.page})</span></p>
+                  <p>{s.kind === "bullet" && "• "}{tidy(s.text)} <span className="small">(p.{s.page})</span></p>
                 </div>
               );
             })}

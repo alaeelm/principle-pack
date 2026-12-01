@@ -45,7 +45,7 @@ export default function Evaluate() {
           <fieldset disabled={busy}>
             <label htmlFor="pack">Pack</label>
             <select id="pack" value={packId} onChange={(e) => setPackId(e.target.value)}>
-              {packs.map((p) => <option key={p.id} value={p.id}>{p.name} · {p.principle_count} principles · validated {formatTime(p.validated_at)}</option>)}
+              {packs.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.principle_count} principles, validated {formatTime(p.validated_at)})</option>)}
             </select>
             <label htmlFor="files">Documents (DOCX, PDF, TXT or Markdown)</label>
             <input id="files" type="file" multiple accept=".docx,.pdf,.txt,.md" onChange={(e) => setFiles(Array.from(e.target.files ?? []))} />

@@ -14,13 +14,13 @@ export default function EvaluationPage() {
   return (
     <>
       <h1>Evaluation of {reports.length} documents</h1>
-      <p className="sub">{formatTime(data.created_at)} · pack <Link to={`/library/${data.pack_id}`}>{reports[0]?.pack.name ?? data.pack_id}</Link></p>
+      <p className="sub">Checked on {formatTime(data.created_at)} against <Link to={`/library/${data.pack_id}`}>{reports[0]?.pack.name ?? data.pack_id}</Link></p>
       <div className="panel">
         <table>
           <thead><tr><th>Document</th><th>Results</th></tr></thead>
           <tbody>{reports.map((r) => (
             <tr key={r.id}><td><Link to={`/reports/${r.id}`}>{r.document.filename}</Link></td>
-              <td className="small">{VERDICTS.map((v) => `${VERDICT_LABELS[v]}: ${r.summary[v] ?? 0}`).join(" · ")}</td></tr>
+              <td className="small">{VERDICTS.map((v) => `${VERDICT_LABELS[v]}: ${r.summary[v] ?? 0}`).join(", ")}</td></tr>
           ))}</tbody>
         </table>
       </div>

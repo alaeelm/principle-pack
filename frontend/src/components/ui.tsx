@@ -19,7 +19,6 @@ export function Layout({ children }: { children: ReactNode }) {
         </div>
       </header>
       <main id="main" className="wrap">{children}</main>
-      <footer>Principle Pack</footer>
     </>
   );
 }
